@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registo - Gerador de Posts</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <style>
+        body { background-color: #e2e8f0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .card-custom { border: none; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); background-color: #f8fafc; }
+        .card-header-custom { background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; border-top-left-radius: 12px !important; border-top-right-radius: 12px !important; border-bottom: none; padding: 1.5rem; }
+        .input-group-text { background-color: transparent; border-right: none; color: #64748b; }
+        .form-control, .form-control:focus { background-color: transparent; border-left: none; box-shadow: none; }
+        .input-group { background-color: white; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; transition: border-color 0.2s; }
+        .input-group:focus-within { border-color: #3b82f6; box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.25); }
+        .btn-custom { background-color: #2563eb; border: none; border-radius: 8px; font-weight: 600; letter-spacing: 0.5px; padding: 12px; transition: background-color 0.3s; }
+        .btn-custom:hover { background-color: #1d4ed8; }
+        .password-rules { background-color: #e2e8f0; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.85rem; color: #475569; position: relative; margin-top: -5px; }
+        .password-rules::before { content: ''; position: absolute; top: -6px; left: 50%; transform: translateX(-50%) rotate(45deg); width: 12px; height: 12px; background-color: #e2e8f0; border-top: 1px solid #cbd5e1; border-left: 1px solid #cbd5e1; }
+    </style>
+</head>
+<body class="d-flex align-items-center min-vh-100 py-5">
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-5">
+            <div class="card card-custom">
+                
+                <div class="card-header card-header-custom text-center">
+                    <h4 class="mb-0 d-flex align-items-center justify-content-center gap-2">
+                        <i class="bi bi-person-check-fill fs-3"></i>
+                        Crie Sua Conta
+                    </h4>
+                </div>
+                
+                <div class="card-body p-4 p-md-5">
+                    
+                    {% if form.errors %}
+                        <div class="alert alert-danger pb-0">
+                            {{ form.non_field_errors }}
+                            <ul>
+                            {% for field in form %}
+                                {% for error in field.errors %}
+                                    <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                                {% endfor %}
+                            {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+
+                    <form method="post" action="" novalidate>
+                        {% csrf_token %}
+                        
+                        <div class="mb-4">
+                            <label class="form-label text-muted small mb-1 px-1">{{ form.username.label }}</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                {{ form.username }}
+                            </div>
+                            {% if form.username.help_text %}
+                                <div class="form-text small">{{ form.username.help_text }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label text-muted small mb-1 px-1">{{ form.email.label }}</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                {{ form.email }}
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label text-muted small mb-1 px-1">{{ form.parametros_geracao.label }} (Opcional)</label>
+                            <div class="input-group">
+                                {{ form.parametros_geracao }}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-muted small mb-1 px-1">Palavra-passe</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                {{ form.password1 }}
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label text-muted small mb-1 px-1">Confirmação de Palavra-passe</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                                {{ form.password2 }}
+                            </div>
+                        </div>                        
+
+                        <div class="password-rules p-3 mb-4">
+                            <p class="fw-bold mb-2 text-dark">Requisitos de Palavra-passe</p>
+                            <ul class="mb-0 ps-3">
+                                <li>Mínimo de 8 caracteres</li>
+                                <li>Não pode ser muito óbvia (ex: 123456)</li>
+                                <li>Não pode ser puramente numérica</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-primary btn-custom text-uppercase">
+                                Registar
+                            </button>
+                        </div>
+                        
+                        <div class="text-center mt-4">
+                            <span class="text-muted">Já possui uma conta?</span> 
+                            <a href="#" class="text-decoration-none fw-bold" style="color: #2563eb;">Faça login</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

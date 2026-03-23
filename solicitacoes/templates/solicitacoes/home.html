@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Posts e E-mails</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <style>
+        body { background-color: #ffffff; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; overflow: hidden; }
+        
+        /* Sidebar */
+        .sidebar { width: 280px; background-color: #f0f4f9; height: 100vh; padding: 20px; display: flex; flex-direction: column; }
+        .btn-nova-solicitacao { background-color: #e3e3e3; border: none; border-radius: 50px; padding: 10px 20px; text-align: left; font-weight: 500; color: #1f1f1f; transition: background 0.2s; display: block; text-decoration: none; }
+        .btn-nova-solicitacao:hover { background-color: #d3d3d3; color: #1f1f1f; }
+        
+        /* Área Principal */
+        .main-content { flex-grow: 1; height: 100vh; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+        .chat-area { flex-grow: 1; overflow-y: auto; padding-bottom: 150px; }
+        
+        /* Estilos de Texto e Cartões */
+        .greeting-text { font-size: 3.5rem; font-weight: 600; background: -webkit-linear-gradient(45deg, #4285f4, #d96570, #a0522d); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 0.5rem; }
+        .sub-greeting { font-size: 3.5rem; font-weight: 600; color: #c4c7c5; }
+        .resposta-card { background-color: #f9fbfd; border: 1px solid #e1e5ea; border-radius: 16px; }
+        
+        /* Formulário Flutuante */
+        .prompt-container { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); width: 80%; max-width: 800px; background: #f0f4f9; border-radius: 28px; padding: 15px 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); z-index: 100; }
+        .prompt-input { background: transparent; border: none; box-shadow: none !important; padding: 10px 0; color: #1f1f1f; }
+        .prompt-input::placeholder { color: #444746; }
+        .prompt-input:focus { background: transparent; }
+        .divider { height: 1px; background-color: #e0e0e0; margin: 5px 0; }
+        .btn-enviar { background-color: #1a73e8; color: white; border-radius: 50%; width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; border: none; transition: 0.2s; }
+        .btn-enviar:hover { background-color: #1557b0; color: white; }
+    </style>
+</head>
+<body>
+
+<div class="d-flex">
+    <div class="sidebar d-none d-md-flex">
+        <a href="{% url 'solicitacoes:home' %}" class="text-decoration-none text-dark fs-5 fw-bold mb-4 d-flex align-items-center gap-2">
+            <i class="bi bi-list"></i> Menu
+        </a>
+        
+        <a href="{% url 'solicitacoes:home' %}" class="btn-nova-solicitacao mb-4 shadow-sm">
+            <i class="bi bi-plus-lg me-2"></i> Novo Post
+        </a>
+
+        <p class="text-muted small fw-bold mb-2">Recentes</p>
+        <ul class="list-unstyled overflow-auto flex-grow-1">
+            {% for item in solicitacoes %}
+                <li class="mb-2">
+                    <a href="{% url 'solicitacoes:detalhe' item.id %}" class="text-decoration-none small text-truncate d-block p-2 rounded {% if solicitacao_atual and solicitacao_atual.id == item.id %}bg-light fw-bold text-primary{% else %}text-dark hover-bg-light{% endif %}" title="{{ item.nome }}">
+                        <i class="bi bi-chat-left text-muted me-2"></i> {{ item.nome }}
+                    </a>
+                </li>
+            {% empty %}
+                <li class="text-muted small fst-italic p-2">Nenhum post criado ainda.</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <div class="main-content">
+        
+        <div class="d-flex justify-content-end p-4">
+            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; font-weight: bold;">
+                {{ user.username.0|upper|default:"M" }}
+            </div>
+        </div>
+
+        <div class="chat-area d-flex flex-column align-items-center w-100">
+            
+            {% if messages %}
+                <div class="w-100 mt-3" style="max-width: 800px;">
+                    {% for message in messages %}
+                        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show shadow-sm" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            {% if solicitacao_atual %}
+                <div class="container mt-2 w-100" style="max-width: 800px;">
+                    
+                    <div class="mb-4">
+                        <h2 class="fw-bold">{{ solicitacao_atual.nome }}</h2>
+                        <span class="badge bg-secondary mb-3">Objetivo: {{ solicitacao_atual.objetivo }}</span>
+                        <p class="text-muted p-3 bg-light rounded-4">{{ solicitacao_atual.resumo_proposta }}</p>
+                    </div>
+
+                    <div class="card shadow-sm border-0 resposta-card">
+                        <div class="card-body p-4">
+                            
+                            <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+                                <div class="d-flex align-items-center">
+                                    <i class="bi bi-stars fs-4 text-primary me-2"></i>
+                                    <h5 class="mb-0 fw-bold">Conteúdo Gerado</h5>
+                                </div>
+                                
+                                <div class="d-flex gap-2 flex-wrap justify-content-end">
+                                    
+                                    <button onclick="copiarTexto()" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm" id="btnCopiar">
+                                        <i class="bi bi-copy me-1"></i> Copiar Texto
+                                    </button>
+
+                                    <button onclick="copiarHTML()" class="btn btn-outline-info btn-sm rounded-pill px-3 shadow-sm" id="btnCopiarHTML">
+                                        <i class="bi bi-code-slash me-1"></i> Copiar HTML
+                                    </button>
+
+                                    {% if not solicitacao_atual.imagem_gerada %}
+                                        <a href="{% url 'solicitacoes:gerar_imagem' solicitacao_atual.id %}" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-sm">
+                                            <i class="bi bi-image me-1"></i> Gerar Imagem
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="row align-items-start">
+                                {% if solicitacao_atual.imagem_gerada %}
+                                <div class="col-md-5 mb-4 mb-md-0 text-center">
+                                    <img src="{{ solicitacao_atual.imagem_gerada.url }}" class="img-fluid rounded-4 shadow-sm w-100" alt="Imagem gerada" style="max-height: 400px; object-fit: cover;">
+                                    <div class="mt-3">
+                                        <a href="{{ solicitacao_atual.imagem_gerada.url }}" download class="btn btn-sm btn-light text-muted w-100">
+                                            <i class="bi bi-download"></i> Baixar Imagem
+                                        </a>
+                                    </div>
+                                </div>
+                                {% endif %}
+                                
+                                <div id="texto-gerado" class="{% if solicitacao_atual.imagem_gerada %}col-md-7{% else %}col-12{% endif %} fs-6" style="line-height: 1.6;">
+                                    {{ solicitacao_atual.texto_gerado|safe }}
+                                </div>
+                            </div>
+                            
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="container d-flex flex-column justify-content-center h-100 w-100" style="max-width: 800px;">
+                    <div class="text-start">
+                        <h1 class="greeting-text">Olá, {{ user.first_name|default:user.username }}</h1>
+                        <h1 class="sub-greeting">Como posso ajudar a criar seu post hoje?</h1>
+                    </div>
+                </div>
+            {% endif %}
+
+        </div>
+
+        <div class="prompt-container">
+            <form action="{% url 'solicitacoes:home' %}" method="post">
+                {% csrf_token %}
+                <div class="row g-2 align-items-center mb-1">
+                    <div class="col-md-5">
+                        <input type="text" name="nome" class="form-control prompt-input fs-6 fw-bold" placeholder="Nome da Solicitação (Ex: Feriado)" required>
+                    </div>
+                    <div class="col-md-7">
+                        <input type="text" name="objetivo" class="form-control prompt-input fs-6" placeholder="Qual o objetivo? (Ex: Vender mais...)" required>
+                    </div>
+                </div>
+                
+                <div class="d-flex align-items-center gap-2 px-2 mb-1 mt-1">
+                    <label for="temperatura" class="form-label mb-0 small text-muted text-nowrap" title="0.0 = Mais focado, 2.0 = Mais criativo">
+                        <i class="bi bi-magic me-1"></i> Criatividade:
+                    </label>
+                    <input type="range" class="form-range" id="temperatura" name="temperatura" min="0" max="2" step="0.1" value="1.0" oninput="document.getElementById('temp-value').innerText = this.value">
+                    <span id="temp-value" class="small fw-bold text-primary" style="min-width: 25px;">1.0</span>
+                </div>
+
+                <div class="divider"></div>
+                
+                <div class="d-flex align-items-end gap-3 mt-2">
+                    <textarea name="resumo_proposta" class="form-control prompt-input" rows="2" placeholder="Digite o resumo da sua proposta aqui..." required style="resize: none;"></textarea>
+                    <button type="submit" class="btn-enviar mb-2">
+                        <i class="bi bi-send-fill"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    function copiarTexto() {
+        var elementoTexto = document.getElementById("texto-gerado");
+        var textoParaCopiar = elementoTexto.innerText;
+
+        navigator.clipboard.writeText(textoParaCopiar).then(function() {
+            var btn = document.getElementById("btnCopiar");
+            var htmlOriginal = btn.innerHTML;
+            
+            btn.innerHTML = '<i class="bi bi-check2 me-1"></i> Copiado!';
+            btn.classList.replace('btn-outline-secondary', 'btn-success');
+            btn.classList.add('text-white');
+            
+            setTimeout(function() {
+                btn.innerHTML = htmlOriginal;
+                btn.classList.replace('btn-success', 'btn-outline-secondary');
+                btn.classList.remove('text-white');
+            }, 2000);
+        }).catch(function(err) {
+            console.error('Erro ao copiar texto: ', err);
+            alert("Não foi possível copiar o texto.");
+        });
+    }
+
+    function copiarHTML() {
+        var elementoTexto = document.getElementById("texto-gerado");
+        var textoParaCopiar = elementoTexto.innerHTML.trim();
+
+        navigator.clipboard.writeText(textoParaCopiar).then(function() {
+            var btn = document.getElementById("btnCopiarHTML");
+            var htmlOriginal = btn.innerHTML;
+            
+            btn.innerHTML = '<i class="bi bi-check2 me-1"></i> Copiado!';
+            btn.classList.replace('btn-outline-info', 'btn-success');
+            btn.classList.add('text-white');
+            
+            setTimeout(function() {
+                btn.innerHTML = htmlOriginal;
+                btn.classList.replace('btn-success', 'btn-outline-info');
+                btn.classList.remove('text-white');
+            }, 2000);
+        }).catch(function(err) {
+            console.error('Erro ao copiar HTML: ', err);
+            alert("Não foi possível copiar o HTML.");
+        });
+    }
+</script>
+
+</body>
+</html>
